@@ -1,3 +1,43 @@
+function ConvertTo-AstraHtmlEncoded {
+    [CmdletBinding()]
+    param(
+        [Parameter(ValueFromPipeline = $true)]
+        [AllowNull()]
+        [object]$Value
+    )
+
+    process {
+        if ($null -eq $Value) {
+            return ''
+        }
+
+        return [System.Net.WebUtility]::HtmlEncode([string]$Value)
+    }
+}
+
+function Get-AstraSafeCssToken {
+    [CmdletBinding()]
+    param(
+        [AllowNull()]
+        [object]$Value,
+
+        [string]$Default = 'info'
+    )
+
+    $token = [string]$Value
+    if ([string]::IsNullOrWhiteSpace($token)) {
+        $token = $Default
+    }
+
+    $token = $token.ToLowerInvariant() -replace '[^a-z0-9_-]', '-'
+    $token = $token.Trim('-')
+
+    if ([string]::IsNullOrWhiteSpace($token)) {
+        return $Default
+    }
+
+    return $token
+}
 
 function New-HTMLReport {
     param(
@@ -23,6 +63,9 @@ function New-HTMLReport {
     $scoreColor = if ($score -ge 80) { '#22c55e' } elseif ($score -ge 60) { '#f59e0b' } else { '#ef4444' }
     $scoreGrade = if ($score -ge 90) {'A'} elseif ($score -ge 80) {'B'} elseif ($score -ge 70) {'C'} elseif ($score -ge 60) {'D'} else {'F'}
 
+    $safeSystemName = ConvertTo-AstraHtmlEncoded $SystemName
+    $safeAuditorName = ConvertTo-AstraHtmlEncoded $AuditorName
+
     # Build findings rows
     $findingsHTML = ''
     $detailsHTML  = ''
@@ -36,21 +79,42 @@ function New-HTMLReport {
 
     foreach ($r in $sortedResults) {
         $findingIndex++
-        $sevClass  = "sev-$($r.Severity.ToLower())"
-        $statClass = "stat-$($r.Status.ToLower())"
-        $sevBadge  = "<span class='badge $sevClass'>$($r.Severity)</span>"
-        $statBadge = "<span class='badge $statClass'>$($r.Status)</span>"
 
-        $rowClass = if ($r.Status -eq 'Pass') { 'row-pass' } elseif ($r.Status -eq 'Fail') { 'row-fail' } elseif ($r.Status -eq 'Warning') { 'row-warn' } else { '' }
+        $severityValue = if ([string]::IsNullOrWhiteSpace([string]$r.Severity)) {
+            'Info'
+        } else {
+            [string]$r.Severity
+        }
+
+        $statusValue = if ([string]::IsNullOrWhiteSpace([string]$r.Status)) {
+            'Unknown'
+        } else {
+            [string]$r.Status
+        }
+
+        $sevClass  = "sev-$(Get-AstraSafeCssToken -Value $severityValue -Default 'info')"
+        $statClass = "stat-$(Get-AstraSafeCssToken -Value $statusValue -Default 'unknown')"
+        $sevBadge  = "<span class='badge $sevClass'>$(ConvertTo-AstraHtmlEncoded $severityValue)</span>"
+        $statBadge = "<span class='badge $statClass'>$(ConvertTo-AstraHtmlEncoded $statusValue)</span>"
+
+        $rowClass = if ($statusValue -eq 'Pass') {
+            'row-pass'
+        } elseif ($statusValue -eq 'Fail') {
+            'row-fail'
+        } elseif ($statusValue -eq 'Warning') {
+            'row-warn'
+        } else {
+            ''
+        }
 
         $findingsHTML += @"
         <tr class='$rowClass clickable-row' data-target='detail-$findingIndex'>
-            <td><code>$([System.Web.HttpUtility]::HtmlEncode($r.CheckID))</code></td>
-            <td>$([System.Web.HttpUtility]::HtmlEncode($r.Name))</td>
-            <td><span class='cat-tag'>$([System.Web.HttpUtility]::HtmlEncode($r.Category))</span></td>
+            <td><code>$(ConvertTo-AstraHtmlEncoded $r.CheckID)</code></td>
+            <td>$(ConvertTo-AstraHtmlEncoded $r.Name)</td>
+            <td><span class='cat-tag'>$(ConvertTo-AstraHtmlEncoded $r.Category)</span></td>
             <td>$sevBadge</td>
             <td>$statBadge</td>
-            <td class='mono-small'>$([System.Web.HttpUtility]::HtmlEncode($r.CurrentValue))</td>
+            <td class='mono-small'>$(ConvertTo-AstraHtmlEncoded $r.CurrentValue)</td>
         </tr>
 "@
 
@@ -58,36 +122,36 @@ function New-HTMLReport {
         <div class='detail-card $rowClass' id='detail-$findingIndex'>
             <div class='detail-header'>
                 <div class='detail-title-row'>
-                    <span class='detail-id'>$([System.Web.HttpUtility]::HtmlEncode($r.CheckID))</span>
-                    <h3 class='detail-name'>$([System.Web.HttpUtility]::HtmlEncode($r.Name))</h3>
+                    <span class='detail-id'>$(ConvertTo-AstraHtmlEncoded $r.CheckID)</span>
+                    <h3 class='detail-name'>$(ConvertTo-AstraHtmlEncoded $r.Name)</h3>
                     $sevBadge $statBadge
                 </div>
                 <div class='detail-meta'>
-                    <span>Category: <strong>$([System.Web.HttpUtility]::HtmlEncode($r.Category))</strong></span>
-                    <span>Expected: <code>$([System.Web.HttpUtility]::HtmlEncode($r.ExpectedValue))</code></span>
-                    <span>Checked: <em>$([System.Web.HttpUtility]::HtmlEncode($r.Timestamp))</em></span>
+                    <span>Category: <strong>$(ConvertTo-AstraHtmlEncoded $r.Category)</strong></span>
+                    <span>Expected: <code>$(ConvertTo-AstraHtmlEncoded $r.ExpectedValue)</code></span>
+                    <span>Checked: <em>$(ConvertTo-AstraHtmlEncoded $r.Timestamp)</em></span>
                 </div>
             </div>
             <div class='detail-body'>
                 <div class='detail-section'>
                     <div class='detail-section-title'>Description</div>
-                    <p>$([System.Web.HttpUtility]::HtmlEncode($r.Description))</p>
+                    <p>$(ConvertTo-AstraHtmlEncoded $r.Description)</p>
                 </div>
                 <div class='detail-section impact-section'>
                     <div class='detail-section-title'>Business Impact</div>
-                    <p>$([System.Web.HttpUtility]::HtmlEncode($r.BusinessImpact))</p>
+                    <p>$(ConvertTo-AstraHtmlEncoded $r.BusinessImpact)</p>
                 </div>
                 <div class='detail-section'>
                     <div class='detail-section-title'>Current Value</div>
-                    <code class='evidence-block'>$([System.Web.HttpUtility]::HtmlEncode($r.CurrentValue))</code>
+                    <code class='evidence-block'>$(ConvertTo-AstraHtmlEncoded $r.CurrentValue)</code>
                 </div>
                 <div class='detail-section'>
                     <div class='detail-section-title'>Evidence</div>
-                    <code class='evidence-block'>$([System.Web.HttpUtility]::HtmlEncode($r.Evidence))</code>
+                    <code class='evidence-block'>$(ConvertTo-AstraHtmlEncoded $r.Evidence)</code>
                 </div>
                 <div class='detail-section remediation-section'>
                     <div class='detail-section-title'>Remediation</div>
-                    <p>$([System.Web.HttpUtility]::HtmlEncode($r.Remediation))</p>
+                    <p>$(ConvertTo-AstraHtmlEncoded $r.Remediation)</p>
                 </div>
             </div>
         </div>
@@ -103,7 +167,7 @@ function New-HTMLReport {
         $barColor = if ($catPct -ge 80) { '#22c55e' } elseif ($catPct -ge 60) { '#f59e0b' } else { '#ef4444' }
         @"
         <div class='cat-row'>
-            <span class='cat-label'>$([System.Web.HttpUtility]::HtmlEncode($_.Name))</span>
+            <span class='cat-label'>$(ConvertTo-AstraHtmlEncoded $_.Name)</span>
             <div class='cat-bar-wrap'>
                 <div class='cat-bar' style='width:${catPct}%;background:$barColor'></div>
             </div>
@@ -113,9 +177,13 @@ function New-HTMLReport {
     }
 
     $osInfo = try {
-        $os = Get-CimInstance Win32_OperatingSystem
+        $os = Get-CimInstance Win32_OperatingSystem -ErrorAction Stop
         "$($os.Caption) - Build $($os.BuildNumber)"
-    } catch { 'Unknown' }
+    } catch {
+        'Unknown'
+    }
+
+    $safeOsInfo = ConvertTo-AstraHtmlEncoded $osInfo
 
     $html = @"
 <!DOCTYPE html>
@@ -123,7 +191,7 @@ function New-HTMLReport {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>CIS Security Audit Report - $SystemName</title>
+<title>CIS Security Audit Report - $safeSystemName</title>
 <style>
   :root {
     --bg: #f8fafc; --bg2: #ffffff; --bg3: #f1f5f9; --border: #e2e8f0;
@@ -272,10 +340,10 @@ function New-HTMLReport {
       </div>
     </div>
     <div class="meta-grid">
-      <div class="meta-item"><div class="label">Target System</div><div class="value">$SystemName</div></div>
-      <div class="meta-item"><div class="label">OS Version</div><div class="value">$osInfo</div></div>
+      <div class="meta-item"><div class="label">Target System</div><div class="value">$safeSystemName</div></div>
+      <div class="meta-item"><div class="label">OS Version</div><div class="value">$safeOsInfo</div></div>
       <div class="meta-item"><div class="label">Audit Date</div><div class="value">$(Get-Date -Format 'yyyy-MM-dd HH:mm')</div></div>
-      <div class="meta-item"><div class="label">Auditor</div><div class="value">$AuditorName</div></div>
+      <div class="meta-item"><div class="label">Auditor</div><div class="value">$safeAuditorName</div></div>
       <div class="meta-item"><div class="label">Framework</div><div class="value">CIS Benchmark v2.0</div></div>
       <div class="meta-item"><div class="label">Total Checks</div><div class="value">$totalChecks</div></div>
     </div>
@@ -353,7 +421,7 @@ function New-HTMLReport {
 </div><!-- /content -->
 
 <div class="footer">
-  Generated by CIS Security Audit Tool &bull; $SystemName &bull; $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') &bull; CIS Microsoft Windows Server Benchmark
+  Generated by CIS Security Audit Tool &bull; $safeSystemName &bull; $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss') &bull; CIS Microsoft Windows Server Benchmark
 </div>
 
 <script>
@@ -421,8 +489,23 @@ function toggleAllDetails() {
 </html>
 "@
 
-    $html | Out-File -FilePath $OutputPath -Encoding UTF8
-    return $OutputPath
+    $outputFull = [System.IO.Path]::GetFullPath(
+        [Environment]::ExpandEnvironmentVariables($OutputPath)
+    )
+
+    $outputDirectory = [System.IO.Path]::GetDirectoryName($outputFull)
+    if ($outputDirectory -and -not (Test-Path -LiteralPath $outputDirectory)) {
+        [void](New-Item -ItemType Directory -Path $outputDirectory -Force)
+    }
+
+    $utf8Encoding = New-Object System.Text.UTF8Encoding($true)
+    [System.IO.File]::WriteAllText($outputFull, $html, $utf8Encoding)
+
+    if (-not (Test-Path -LiteralPath $outputFull)) {
+        throw "HTML report generation did not produce an output file: $outputFull"
+    }
+
+    return $outputFull
 }
 
 function Convert-HTMLToPDF {
@@ -441,61 +524,114 @@ function Convert-HTMLToPDF {
         [void](New-Item -ItemType Directory -Path $pdfDir -Force)
     }
 
-    $edgeCandidates = @(
-        (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe'),
-        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
-        (Join-Path $env:LocalAppData 'Microsoft\Edge\Application\msedge.exe')
-    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    $browserCandidates = New-Object System.Collections.Generic.List[string]
 
-    $chromeCandidates = @(
-        (Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'),
-        (Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe'),
-        (Join-Path $env:LocalAppData 'Google\Chrome\Application\chrome.exe')
-    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) } | Select-Object -First 1
+    foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LocalAppData)) {
+        if ([string]::IsNullOrWhiteSpace($root)) {
+            continue
+        }
 
-    $browser = if ($edgeCandidates) { $edgeCandidates } elseif ($chromeCandidates) { $chromeCandidates } else { $null }
-    if (-not $browser) {
-        throw "No supported browser found for PDF generation. Install Microsoft Edge or Google Chrome."
+        $browserCandidates.Add(
+            (Join-Path $root 'Microsoft\Edge\Application\msedge.exe')
+        )
+        $browserCandidates.Add(
+            (Join-Path $root 'Google\Chrome\Application\chrome.exe')
+        )
     }
 
-    $htmlUrl = 'file:///' + ($htmlFull -replace '\\', '/')
+    foreach ($commandName in @('msedge.exe', 'chrome.exe')) {
+        $command = Get-Command $commandName -ErrorAction SilentlyContinue |
+            Select-Object -First 1
 
-    if (Test-Path -LiteralPath $pdfFull) { Remove-Item -LiteralPath $pdfFull -Force -ErrorAction SilentlyContinue }
+        if ($command -and $command.Source) {
+            $browserCandidates.Add($command.Source)
+        }
+    }
 
-    $args = @(
-        '--headless',
-        '--disable-gpu',
-        '--no-first-run',
-        '--no-default-browser-check',
-        '--disable-extensions',
-        '--disable-dev-shm-usage',
-        '--log-level=3',
-        '--disable-logging',
-        "--print-to-pdf=$pdfFull",
-        '--print-to-pdf-no-header',
-        $htmlUrl
+    $browser = $browserCandidates |
+        Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
+        Select-Object -Unique |
+        Select-Object -First 1
+
+    if (-not $browser) {
+        throw "No supported browser was found for PDF generation. Install Microsoft Edge or Google Chrome."
+    }
+
+    $htmlUrl = ([System.Uri]::new($htmlFull)).AbsoluteUri
+
+    if (Test-Path -LiteralPath $pdfFull) {
+        Remove-Item -LiteralPath $pdfFull -Force -ErrorAction SilentlyContinue
+    }
+
+    $runId = [guid]::NewGuid().ToString('N')
+    $stdoutPath = Join-Path $env:TEMP "cis-audit-pdf-$runId.out"
+    $stderrPath = Join-Path $env:TEMP "cis-audit-pdf-$runId.err"
+    $profilePath = Join-Path $env:TEMP "cis-audit-browser-$runId"
+
+    [void](New-Item -ItemType Directory -Path $profilePath -Force)
+
+    $quotedPdfPath = '"' + $pdfFull + '"'
+    $quotedProfilePath = '"' + $profilePath + '"'
+    $quotedHtmlUrl = '"' + $htmlUrl + '"'
+
+    $arguments = @(
+        '--headless'
+        '--disable-gpu'
+        '--no-first-run'
+        '--no-default-browser-check'
+        '--disable-extensions'
+        '--disable-dev-shm-usage'
+        '--allow-file-access-from-files'
+        '--no-pdf-header-footer'
+        '--print-to-pdf-no-header'
+        "--user-data-dir=$quotedProfilePath"
+        "--print-to-pdf=$quotedPdfPath"
+        $quotedHtmlUrl
     )
 
-    $stdoutPath = Join-Path $env:TEMP "cis-audit-pdf-$([guid]::NewGuid().ToString('N')).out"
-    $stderrPath = Join-Path $env:TEMP "cis-audit-pdf-$([guid]::NewGuid().ToString('N')).err"
     try {
-        $p = Start-Process -FilePath $browser -ArgumentList $args -PassThru -NoNewWindow `
-            -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath
+        $process = Start-Process `
+            -FilePath $browser `
+            -ArgumentList $arguments `
+            -PassThru `
+            -RedirectStandardOutput $stdoutPath `
+            -RedirectStandardError $stderrPath
 
-        if (-not $p.WaitForExit(60000)) {
-            try { $p.Kill() } catch {}
-            throw "PDF conversion timed out."
+        if (-not $process.WaitForExit(90000)) {
+            try {
+                $process.Kill()
+            } catch {
+            }
+
+            throw "PDF conversion timed out after 90 seconds."
         }
 
-        if ($p.ExitCode -ne 0 -and -not (Test-Path -LiteralPath $pdfFull)) {
-            throw "PDF conversion failed (exit code: $($p.ExitCode))."
+        # Ensure redirected output streams are fully flushed.
+        $process.WaitForExit()
+
+        if (-not (Test-Path -LiteralPath $pdfFull)) {
+            $browserError = ''
+            if (Test-Path -LiteralPath $stderrPath) {
+                $browserError = (Get-Content -LiteralPath $stderrPath -Raw -ErrorAction SilentlyContinue).Trim()
+            }
+
+            if ([string]::IsNullOrWhiteSpace($browserError)) {
+                $browserError = "Browser exit code: $($process.ExitCode)"
+            }
+
+            throw "PDF conversion failed. $browserError"
+        }
+
+        $pdfInfo = Get-Item -LiteralPath $pdfFull
+        if ($pdfInfo.Length -le 0) {
+            throw "PDF conversion produced an empty output file: $pdfFull"
         }
     } finally {
-        if (Test-Path -LiteralPath $stdoutPath) { Remove-Item -LiteralPath $stdoutPath -Force -ErrorAction SilentlyContinue }
-        if (Test-Path -LiteralPath $stderrPath) { Remove-Item -LiteralPath $stderrPath -Force -ErrorAction SilentlyContinue }
-    }
-    if (-not (Test-Path -LiteralPath $pdfFull)) {
-        throw "PDF conversion did not produce an output file: $pdfFull"
+        foreach ($cleanupPath in @($stdoutPath, $stderrPath, $profilePath)) {
+            if (Test-Path -LiteralPath $cleanupPath) {
+                Remove-Item -LiteralPath $cleanupPath -Recurse -Force -ErrorAction SilentlyContinue
+            }
+        }
     }
 
     return $pdfFull
@@ -521,4 +657,4 @@ function New-PDFReport {
     }
 }
 
-Export-ModuleMember -Function New-HTMLReport, New-PDFReport
+Export-ModuleMember -Function New-HTMLReport, Convert-HTMLToPDF, New-PDFReport
