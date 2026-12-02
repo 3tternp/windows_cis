@@ -1,6 +1,6 @@
 # CIS Security Audit Tool (PowerShell) 🛡️
 
-[![Version 2.1.1](https://img.shields.io/badge/Version-2.2.0-6366f1)](#patch-level-and-end-of-life-checks)
+[![Version 2.1.1](https://img.shields.io/badge/Version-2.3.0-6366f1)](#patch-level-and-end-of-life-checks)
 [![PowerShell 5.1+](https://img.shields.io/badge/PowerShell-5.1%2B-blue)](https://learn.microsoft.com/powershell/)
 [![Platform Windows](https://img.shields.io/badge/Platform-Windows-0078d4)](https://www.microsoft.com/windows)
 [![Reports HTML/PDF](https://img.shields.io/badge/Reports-HTML%20%7C%20PDF-10b981)](#outputs)
@@ -19,9 +19,10 @@ Windows security audit tool with a GUI and command-line mode. It runs Windows Se
   - Evidence
   - Business impact
   - Remediation guidance
-- 📄 Report export:
+- 📄 Report export (all findings, both formats in one step):
   - HTML
   - PDF using installed Microsoft Edge or Google Chrome in headless mode
+  - The HTML report is always kept, even if PDF conversion fails
 - 🧩 Modular audit architecture:
   - Windows Server and workstation checks
   - Active Directory checks
@@ -29,6 +30,17 @@ Windows security audit tool with a GUI and command-line mode. It runs Windows Se
 - 🎨 Responsive light-themed reports
 - 🔐 HTML-encoded report values to safely handle special characters
 - 🪟 Windows Server 2025 report-export compatibility
+
+## Exporting Findings to HTML and PDF
+
+Version `2.3.0`: **Generate Report** (GUI) and command-line mode now write every finding to both an HTML and a PDF report in one step, using the same file name (`CIS-Audit-<host>-<timestamp>.html` / `.pdf`). If no Edge/Chrome is installed, the HTML report is still saved and the PDF error is shown.
+
+```powershell
+.\CIS-Audit-Tool.ps1 -NoGUI              # HTML + PDF (default)
+.\CIS-Audit-Tool.ps1 -NoGUI -HtmlOnly    # HTML only
+```
+
+`-Pdf` is still accepted for compatibility and no longer changes behaviour. The same export is available to scripts as `Export-AuditReports`.
 
 ## Patch Level and End-of-Life Checks
 

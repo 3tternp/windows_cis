@@ -4,6 +4,19 @@ All notable changes to Astra report generation are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow semantic-versioning principles.
 
+## [2.3.0] - 2026-12-02
+
+### Added
+
+- `Export-AuditReports` in `ReportGenerator.psm1`: exports all findings to both HTML and PDF with one call; HTML is kept if PDF conversion fails.
+- `-HtmlOnly` command-line switch.
+- Pester tests for the export (`Tests/ReportExport.Tests.ps1`).
+
+### Changed
+
+- GUI **Generate Report** and `-NoGUI` mode now produce HTML and PDF together (previously one format). `-Pdf` is kept for compatibility.
+- Fixed a variable-name clash in command-line mode where `$reportPath` overwrote the `-ReportPath` parameter.
+
 ## [2.2.0] - 2026-12-02
 
 ### Added
