@@ -7,7 +7,7 @@
     Windows Server and Active Directory benchmarks. Generates detailed HTML reports with
     findings, severity ratings, business impact, and remediation guidance.
 .NOTES
-    Version    : 2.2.0
+    Version    : 2.3.0
     Framework  : CIS Microsoft Windows Server Benchmark v2.0 / CIS AD Benchmark
     Requires   : PowerShell 5.1+, Run as Administrator
     Optional   : RSAT Active Directory module for AD checks
@@ -17,6 +17,7 @@
 param(
     [switch]$NoGUI,
     [switch]$Pdf,
+    [switch]$HtmlOnly,
     [switch]$SkipPatchCheck,
     [switch]$UpdatePatchData,
     [string]$ReportPath
@@ -26,7 +27,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'SilentlyContinue'
 
 $script:AuthorName = 'Astra v2'
-$script:ToolVersion = '2.2.0'
+$script:ToolVersion = '2.3.0'
 
 if ([string]::IsNullOrWhiteSpace($ReportPath)) {
     $ReportPath = Join-Path $PSScriptRoot 'Reports'
@@ -751,25 +752,20 @@ function Show-AuditGUI {
                 [void](New-Item -ItemType Directory -Path $ReportPath -Force)
             }
 
-            $baseName = "CIS-Audit-$env:COMPUTERNAME-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-            $pdfPath = Join-Path $ReportPath "$baseName.pdf"
-            $htmlPath = Join-Path $ReportPath "$baseName.html"
+            $export = Export-AuditReports -Results $script:allResults -OutputDirectory $ReportPath `
+                -SystemName $env:COMPUTERNAME -AuditorName $env:USERNAME
 
-            $outPath = $null
-            try {
-                $outPath = New-PDFReport -Results $script:allResults -OutputPath $pdfPath `
-                    -SystemName $env:COMPUTERNAME -AuditorName $env:USERNAME
-            } catch {
-                $outPath = New-HTMLReport -Results $script:allResults -OutputPath $htmlPath `
-                    -SystemName $env:COMPUTERNAME -AuditorName $env:USERNAME
+            $msg = "All $($export.Findings) findings exported:`nHTML: $($export.Html)`n"
+            if ($export.Pdf) { $msg += "PDF : $($export.Pdf)`n" } else { $msg += "PDF : not created ($($export.PdfError))`n" }
+            $msg += "`nOpen the report now?"
+
+            $result = [System.Windows.Forms.MessageBox]::Show($msg, "Reports Generated",
+                [System.Windows.Forms.MessageBoxButtons]::YesNo, [System.Windows.Forms.MessageBoxIcon]::Information)
+
+            if ($result -eq 'Yes') {
+                $openPath = if ($export.Pdf) { $export.Pdf } else { $export.Html }
+                Start-Process $openPath
             }
-
-            $result = [System.Windows.Forms.MessageBox]::Show(
-                "Report exported to:`n$outPath`n`nOpen report now?",
-                "Report Generated", [System.Windows.Forms.MessageBoxButtons]::YesNo,
-                [System.Windows.Forms.MessageBoxIcon]::Information)
-
-            if ($result -eq 'Yes') { Start-Process $outPath }
         } catch {
             [System.Windows.Forms.MessageBox]::Show("Failed to generate report: $($_.Exception.Message)", "Error",
                 [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error)
@@ -829,19 +825,14 @@ if ($NoGUI) {
         Write-Progress -Activity "CIS Audit" -Status $Message -PercentComplete $Percent
     }
 
-    $baseName = "CIS-Audit-$env:COMPUTERNAME-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
-    if ($Pdf) {
-        $outFile = Join-Path $ReportPath "$baseName.pdf"
-        try {
-            $reportPath = New-PDFReport -Results $results -OutputPath $outFile
-        } catch {
-            Write-Warning "PDF generation failed: $($_.Exception.Message)"
-            $outFile = Join-Path $ReportPath "$baseName.html"
-            $reportPath = New-HTMLReport -Results $results -OutputPath $outFile
-        }
+    if ($HtmlOnly) {
+        $baseName = "CIS-Audit-$env:COMPUTERNAME-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+        $htmlFile = New-HTMLReport -Results $results -OutputPath (Join-Path $ReportPath "$baseName.html")
+        $exported = [PSCustomObject]@{ Html = $htmlFile; Pdf = $null; PdfError = $null }
     } else {
-        $outFile = Join-Path $ReportPath "$baseName.html"
-        $reportPath = New-HTMLReport -Results $results -OutputPath $outFile
+        # Default: export every finding to BOTH HTML and PDF (-Pdf is kept for compatibility)
+        $exported = Export-AuditReports -Results $results -OutputDirectory $ReportPath
+        if ($exported.PdfError) { Write-Warning "PDF generation failed: $($exported.PdfError)" }
     }
 
     Write-Host "`nAudit Complete!" -ForegroundColor Green
@@ -850,8 +841,9 @@ if ($NoGUI) {
     Write-Host "Failed       : $(@($results | Where-Object Status -eq 'Fail').Count)" -ForegroundColor Red
     Write-Host "Warnings     : $(@($results | Where-Object Status -eq 'Warning').Count)" -ForegroundColor Yellow
     Write-Host "Critical     : $(@($results | Where-Object { $_.Status -ne 'Pass' -and $_.Severity -eq 'Critical' }).Count)" -ForegroundColor Red
-    Write-Host "`nReport saved to: $reportPath" -ForegroundColor Cyan
-    Start-Process $reportPath
+    Write-Host "`nHTML report: $($exported.Html)" -ForegroundColor Cyan
+    if ($exported.Pdf) { Write-Host "PDF report : $($exported.Pdf)" -ForegroundColor Cyan }
+    Start-Process $(if ($exported.Pdf) { $exported.Pdf } else { $exported.Html })
 } else {
     Show-AuditGUI
 }

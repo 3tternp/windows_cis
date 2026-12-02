@@ -657,4 +657,42 @@ function New-PDFReport {
     }
 }
 
-Export-ModuleMember -Function New-HTMLReport, Convert-HTMLToPDF, New-PDFReport
+function Export-AuditReports {
+    <# Writes every finding to BOTH an HTML and a PDF report in OutputDirectory.
+       The HTML report is always kept; if PDF conversion fails (no Edge/Chrome), the
+       error is returned in PdfError instead of aborting. #>
+    param(
+        [Parameter(Mandatory)]
+        [array]$Results,
+        [Parameter(Mandatory)]
+        [string]$OutputDirectory,
+        [string]$BaseName = "CIS-Audit-$env:COMPUTERNAME-$(Get-Date -Format 'yyyyMMdd-HHmmss')",
+        [string]$SystemName = $env:COMPUTERNAME,
+        [string]$AuditorName = $env:USERNAME
+    )
+
+    if (-not (Test-Path -LiteralPath $OutputDirectory)) {
+        [void](New-Item -ItemType Directory -Path $OutputDirectory -Force)
+    }
+    $htmlPath = Join-Path $OutputDirectory "$BaseName.html"
+    $pdfPath  = Join-Path $OutputDirectory "$BaseName.pdf"
+
+    $html = New-HTMLReport -Results $Results -OutputPath $htmlPath -SystemName $SystemName -AuditorName $AuditorName
+
+    $pdf = $null
+    $pdfError = $null
+    try {
+        $pdf = Convert-HTMLToPDF -HtmlPath $htmlPath -PdfPath $pdfPath
+    } catch {
+        $pdfError = $_.Exception.Message
+    }
+
+    [PSCustomObject]@{
+        Html     = $html
+        Pdf      = $pdf
+        PdfError = $pdfError
+        Findings = @($Results).Count
+    }
+}
+
+Export-ModuleMember -Function New-HTMLReport, Convert-HTMLToPDF, New-PDFReport, Export-AuditReports
