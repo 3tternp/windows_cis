@@ -1,6 +1,6 @@
 # CIS Security Audit Tool (PowerShell) 🛡️
 
-[![Version 2.1.1](https://img.shields.io/badge/Version-2.1.1-6366f1)](#version-211)
+[![Version 2.1.1](https://img.shields.io/badge/Version-2.2.0-6366f1)](#patch-level-and-end-of-life-checks)
 [![PowerShell 5.1+](https://img.shields.io/badge/PowerShell-5.1%2B-blue)](https://learn.microsoft.com/powershell/)
 [![Platform Windows](https://img.shields.io/badge/Platform-Windows-0078d4)](https://www.microsoft.com/windows)
 [![Reports HTML/PDF](https://img.shields.io/badge/Reports-HTML%20%7C%20PDF-10b981)](#outputs)
@@ -29,6 +29,26 @@ Windows security audit tool with a GUI and command-line mode. It runs Windows Se
 - 🎨 Responsive light-themed reports
 - 🔐 HTML-encoded report values to safely handle special characters
 - 🪟 Windows Server 2025 report-export compatibility
+
+## Patch Level and End-of-Life Checks
+
+Version `2.2.0` adds checks that use the installed Windows version, build and edition:
+
+| Check | What it does |
+|-------|--------------|
+| `WS-LCM-01` | End-of-life check against the Microsoft lifecycle (`Data/WindowsLifecycle.json`). Handles Home/Pro, Enterprise/Education, LTSC and Server; flags EOL, ESU-only and support ending within 180 days. |
+| `WS-PAT-01` | Compares installed build (`build.UBR`) with the latest published cumulative update (`Data/PatchBaseline.json`). |
+| `WS-PAT-02` | Lists pending Critical/Important security updates from the Windows Update Agent. |
+
+```powershell
+# Download the latest cumulative-update table first (needs internet), then audit
+.\CIS-Audit-Tool.ps1 -NoGUI -UpdatePatchData
+
+# Skip the patch/EOL checks
+.\CIS-Audit-Tool.ps1 -NoGUI -SkipPatchCheck
+```
+
+`Data/PatchBaseline.json` ships empty and `Data/WindowsLifecycle.json` is a bundled snapshot; re-verify dates at <https://learn.microsoft.com/lifecycle>. The baseline download parses Microsoft Learn release-health pages and may need adjusting if Microsoft changes their layout.
 
 ## Version 2.1.1
 

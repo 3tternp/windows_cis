@@ -7,7 +7,7 @@
     Windows Server and Active Directory benchmarks. Generates detailed HTML reports with
     findings, severity ratings, business impact, and remediation guidance.
 .NOTES
-    Version    : 2.0.0
+    Version    : 2.2.0
     Framework  : CIS Microsoft Windows Server Benchmark v2.0 / CIS AD Benchmark
     Requires   : PowerShell 5.1+, Run as Administrator
     Optional   : RSAT Active Directory module for AD checks
@@ -17,6 +17,8 @@
 param(
     [switch]$NoGUI,
     [switch]$Pdf,
+    [switch]$SkipPatchCheck,
+    [switch]$UpdatePatchData,
     [string]$ReportPath
 )
 
@@ -24,7 +26,7 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'SilentlyContinue'
 
 $script:AuthorName = 'Astra v2'
-$script:ToolVersion = '2.0.0'
+$script:ToolVersion = '2.2.0'
 
 if ([string]::IsNullOrWhiteSpace($ReportPath)) {
     $ReportPath = Join-Path $PSScriptRoot 'Reports'
@@ -66,7 +68,7 @@ function Write-ToolBanner {
 $script:ModuleDir = Join-Path $PSScriptRoot 'Modules'
 
 function Import-AuditModules {
-    $modules = @('WindowsAudit.psm1', 'ADaudit.psm1', 'ReportGenerator.psm1')
+    $modules = @('WindowsAudit.psm1', 'PatchLifecycle.psm1', 'ADaudit.psm1', 'ReportGenerator.psm1')
     foreach ($m in $modules) {
         $path = Join-Path $script:ModuleDir $m
         if (Test-Path $path) {
@@ -93,6 +95,8 @@ function Invoke-FullAudit {
     param(
         [bool]$RunWindowsChecks = $true,
         [bool]$RunADChecks = $true,
+        [bool]$RunPatchChecks = $true,
+        [bool]$RefreshPatchData = $false,
         [scriptblock]$ProgressCallback = {}
     )
 
@@ -105,6 +109,16 @@ function Invoke-FullAudit {
             foreach ($r in $wsResults) { $allResults.Add($r) }
         } catch {
             Write-Warning "Windows audit error: $($_.Exception.Message)"
+        }
+    }
+
+    if ($RunPatchChecks) {
+        & $ProgressCallback -Message "Checking patch level and end-of-life status..." -Percent 40
+        try {
+            $patchResults = Invoke-PatchLifecycleCheck -RefreshBaseline:$RefreshPatchData
+            foreach ($r in $patchResults) { $allResults.Add($r) }
+        } catch {
+            Write-Warning "Patch/EOL check error: $($_.Exception.Message)"
         }
     }
 
@@ -148,7 +162,7 @@ function Show-AuditGUI {
 
     # -- Main Form ------------------------------------------------------------
     $form = New-Object System.Windows.Forms.Form
-    $form.Text            = "CIS Security Audit Tool v2.0  |  $script:AuthorName  |  Windows Server & Active Directory"
+    $form.Text            = "CIS Security Audit Tool v$script:ToolVersion  |  $script:AuthorName  |  Windows Server & Active Directory"
     $form.Size            = New-Object System.Drawing.Size(1300, 860)
     $form.StartPosition   = 'CenterScreen'
     $form.BackColor       = $clrBg
@@ -255,6 +269,22 @@ function Show-AuditGUI {
     $chkAD.AutoSize  = $true
     $chkAD.ForeColor = $clrText
     $pnlControls.Controls.Add($chkAD)
+
+    $chkPatch = New-Object System.Windows.Forms.CheckBox
+    $chkPatch.Text      = "Patch Level && End-of-Life Checks"
+    $chkPatch.Checked   = $true
+    $chkPatch.Location  = New-Object System.Drawing.Point(430, 42)
+    $chkPatch.AutoSize  = $true
+    $chkPatch.ForeColor = $clrText
+    $pnlControls.Controls.Add($chkPatch)
+
+    $chkRefresh = New-Object System.Windows.Forms.CheckBox
+    $chkRefresh.Text      = "Refresh latest-patch data online"
+    $chkRefresh.Checked   = $false
+    $chkRefresh.Location  = New-Object System.Drawing.Point(430, 66)
+    $chkRefresh.AutoSize  = $true
+    $chkRefresh.ForeColor = $clrText
+    $pnlControls.Controls.Add($chkRefresh)
 
     # Buttons
     function New-StyledButton($text, $x, $y, $w, $h, $bg, $fg) {
@@ -634,7 +664,7 @@ function Show-AuditGUI {
     })
 
     $btnRun.Add_Click({
-        if (-not $chkWindows.Checked -and -not $chkAD.Checked) {
+        if (-not $chkWindows.Checked -and -not $chkAD.Checked -and -not $chkPatch.Checked) {
             [System.Windows.Forms.MessageBox]::Show("Please select at least one audit type.", "No Audit Selected",
                 [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Warning)
             return
@@ -651,6 +681,8 @@ function Show-AuditGUI {
 
         $runWin = $chkWindows.Checked
         $runAD  = $chkAD.Checked
+        $runPatch = $chkPatch.Checked
+        $refreshPatch = $chkRefresh.Checked
 
         $progressCb = {
             param($Message, $Percent)
@@ -663,6 +695,8 @@ function Show-AuditGUI {
             $script:allResults = @(Invoke-FullAudit `
                 -RunWindowsChecks $runWin `
                 -RunADChecks $runAD `
+                -RunPatchChecks $runPatch `
+                -RefreshPatchData $refreshPatch `
                 -ProgressCallback $progressCb)
 
             $script:allResults = @($script:allResults | Where-Object {
@@ -789,7 +823,8 @@ if ($NoGUI) {
         Write-Warning "Not running as Administrator. Some checks may fail or return incomplete results."
     }
 
-    $results = Invoke-FullAudit -RunWindowsChecks $true -RunADChecks $true -ProgressCallback {
+    $results = Invoke-FullAudit -RunWindowsChecks $true -RunADChecks $true `
+        -RunPatchChecks (-not $SkipPatchCheck) -RefreshPatchData ([bool]$UpdatePatchData) -ProgressCallback {
         param($Message, $Percent)
         Write-Progress -Activity "CIS Audit" -Status $Message -PercentComplete $Percent
     }

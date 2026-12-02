@@ -1,0 +1,6 @@
+{
+  "schema": 1,
+  "generated": null,
+  "source": "Not yet populated. Run: CIS-Audit-Tool.ps1 -UpdatePatchData (needs internet access to learn.microsoft.com)",
+  "builds": {}
+}
