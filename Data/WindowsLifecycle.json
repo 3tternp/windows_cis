@@ -1,0 +1,37 @@
+{
+  "schema": 1,
+  "dataAsOf": "2026-12-02",
+  "notes": "End-of-support dates from Microsoft Lifecycle policy. Client: homepro / enterprise (Enterprise+Education) / ltsc. Server: mainstreamEnd / extendedEnd. esuEnd = paid Extended Security Updates, if offered. Verify against https://learn.microsoft.com/lifecycle before relying on a date.",
+  "entries": [
+    {"kind":"client","build":7601,"product":"Windows 7","version":"SP1","homepro":"2020-01-14","enterprise":"2020-01-14","esuEnd":"2023-01-10"},
+    {"kind":"client","build":9600,"product":"Windows 8.1","version":"","homepro":"2023-01-10","enterprise":"2023-01-10"},
+    {"kind":"client","build":10240,"product":"Windows 10","version":"1507","homepro":"2017-05-09","enterprise":"2017-05-09","ltsc":"2025-10-14"},
+    {"kind":"client","build":10586,"product":"Windows 10","version":"1511","homepro":"2017-10-10","enterprise":"2018-04-10"},
+    {"kind":"client","build":14393,"product":"Windows 10","version":"1607","homepro":"2018-04-10","enterprise":"2019-04-09","ltsc":"2026-10-13"},
+    {"kind":"client","build":15063,"product":"Windows 10","version":"1703","homepro":"2018-10-09","enterprise":"2019-10-08"},
+    {"kind":"client","build":16299,"product":"Windows 10","version":"1709","homepro":"2019-04-09","enterprise":"2020-10-13"},
+    {"kind":"client","build":17134,"product":"Windows 10","version":"1803","homepro":"2019-11-12","enterprise":"2021-05-11"},
+    {"kind":"client","build":17763,"product":"Windows 10","version":"1809","homepro":"2020-11-10","enterprise":"2021-05-11","ltsc":"2029-01-09"},
+    {"kind":"client","build":18362,"product":"Windows 10","version":"1903","homepro":"2020-12-08","enterprise":"2020-12-08"},
+    {"kind":"client","build":18363,"product":"Windows 10","version":"1909","homepro":"2021-05-11","enterprise":"2022-05-10"},
+    {"kind":"client","build":19041,"product":"Windows 10","version":"2004","homepro":"2021-12-14","enterprise":"2021-12-14"},
+    {"kind":"client","build":19042,"product":"Windows 10","version":"20H2","homepro":"2022-05-10","enterprise":"2023-05-09"},
+    {"kind":"client","build":19043,"product":"Windows 10","version":"21H1","homepro":"2022-12-13","enterprise":"2022-12-13"},
+    {"kind":"client","build":19044,"product":"Windows 10","version":"21H2","homepro":"2023-06-13","enterprise":"2024-06-11","ltsc":"2027-01-12"},
+    {"kind":"client","build":19045,"product":"Windows 10","version":"22H2","homepro":"2025-10-14","enterprise":"2025-10-14","esuEnd":"2026-10-13"},
+    {"kind":"client","build":22000,"product":"Windows 11","version":"21H2","homepro":"2023-10-10","enterprise":"2024-10-08"},
+    {"kind":"client","build":22621,"product":"Windows 11","version":"22H2","homepro":"2024-10-08","enterprise":"2025-10-14"},
+    {"kind":"client","build":22631,"product":"Windows 11","version":"23H2","homepro":"2025-11-11","enterprise":"2026-11-10"},
+    {"kind":"client","build":26100,"product":"Windows 11","version":"24H2","homepro":"2026-10-13","enterprise":"2027-10-12","ltsc":"2029-10-09"},
+    {"kind":"client","build":26200,"product":"Windows 11","version":"25H2","homepro":"2027-10-12","enterprise":"2028-10-10"},
+
+    {"kind":"server","build":7601,"product":"Windows Server 2008 R2","version":"SP1","mainstreamEnd":"2015-01-13","extendedEnd":"2020-01-14","esuEnd":"2023-01-10"},
+    {"kind":"server","build":9200,"product":"Windows Server 2012","version":"","mainstreamEnd":"2018-10-09","extendedEnd":"2023-10-10","esuEnd":"2026-10-13"},
+    {"kind":"server","build":9600,"product":"Windows Server 2012 R2","version":"","mainstreamEnd":"2018-10-09","extendedEnd":"2023-10-10","esuEnd":"2026-10-13"},
+    {"kind":"server","build":14393,"product":"Windows Server 2016","version":"1607","mainstreamEnd":"2022-01-11","extendedEnd":"2027-01-12"},
+    {"kind":"server","build":17763,"product":"Windows Server 2019","version":"1809","mainstreamEnd":"2024-01-09","extendedEnd":"2029-01-09"},
+    {"kind":"server","build":20348,"product":"Windows Server 2022","version":"21H2","mainstreamEnd":"2026-10-13","extendedEnd":"2031-10-14"},
+    {"kind":"server","build":25398,"product":"Windows Server 2022 (23H2 Annual Channel)","version":"23H2","mainstreamEnd":"2025-10-14","extendedEnd":"2025-10-14"},
+    {"kind":"server","build":26100,"product":"Windows Server 2025","version":"24H2","mainstreamEnd":"2029-11-13","extendedEnd":"2034-11-14"}
+  ]
+}

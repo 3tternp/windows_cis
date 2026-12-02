@@ -4,6 +4,22 @@ All notable changes to Astra report generation are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers follow semantic-versioning principles.
 
+## [2.2.0] - 2026-12-02
+
+### Added
+
+- New `Modules/PatchLifecycle.psm1` with three checks (category `Patch Management`):
+  - `WS-LCM-01` - End-of-life check: detects Windows version, build, UBR and edition (Home/Pro, Enterprise/Education, LTSC, Server) and compares it with the Microsoft support lifecycle in `Data/WindowsLifecycle.json`. Fails for EOL builds, warns for ESU-only builds and for support ending within 180 days.
+  - `WS-PAT-01` - Compares the installed build revision with the latest published cumulative update for that build (`Data/PatchBaseline.json`).
+  - `WS-PAT-02` - Queries the Windows Update Agent for pending Critical/Important security updates.
+- `-UpdatePatchData` switch (and GUI checkbox) downloads the latest cumulative-update table from Microsoft Learn into `Data/PatchBaseline.json`.
+- `-SkipPatchCheck` switch and GUI checkbox to disable the new checks.
+
+### Notes
+
+- `Data/PatchBaseline.json` ships empty; run `-UpdatePatchData` once (internet access to learn.microsoft.com needed) or `WS-PAT-01` reports "latest build unknown".
+- Lifecycle dates are bundled data and should be re-verified at https://learn.microsoft.com/lifecycle.
+
 ## [2.1.1] - 2026-07-14
 
 ### Fixed
