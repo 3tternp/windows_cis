@@ -48,7 +48,19 @@ Version `2.2.0` adds checks that use the installed Windows version, build and ed
 .\CIS-Audit-Tool.ps1 -NoGUI -SkipPatchCheck
 ```
 
-Unit tests (Pester 5) cover the release-table parser, edition detection and lifecycle lookup: `Invoke-Pester -Path .\Tests -Output Detailed`.
+### Running the unit tests
+
+The tests in `Tests/PatchLifecycle.Tests.ps1` use [Pester](https://pester.dev) 5 and cover the release-table parser, date and edition helpers, the end-of-life lookup and the bundled `Data/*.json` files. They need no admin rights and no internet access.
+
+```powershell
+# One-time: Windows PowerShell 5.1 ships Pester 3.x, so install Pester 5
+Install-Module Pester -MinimumVersion 5.0 -Scope CurrentUser -Force -SkipPublisherCheck
+
+# From the repository root
+Invoke-Pester -Path .\Tests -Output Detailed
+```
+
+Check your version with `Get-Module Pester -ListAvailable`; the test file requires 5.0 or later. Run a single test with `Invoke-Pester -Path .\Tests -FullNameFilter '*Get-LifecycleStatus*'`. Run them after editing `Modules/PatchLifecycle.psm1` or either data file.
 
 `Data/PatchBaseline.json` ships empty and `Data/WindowsLifecycle.json` is a bundled snapshot; re-verify dates at <https://learn.microsoft.com/lifecycle>. The baseline download parses Microsoft Learn release-health pages and may need adjusting if Microsoft changes their layout.
 
@@ -422,8 +434,14 @@ CIS-Audit-Tool.ps1
 Launch-AuditTool.cmd
 Modules/
 ├── WindowsAudit.psm1
+├── PatchLifecycle.psm1
 ├── ADaudit.psm1
 └── ReportGenerator.psm1
+Data/
+├── WindowsLifecycle.json
+└── PatchBaseline.json
+Tests/
+└── PatchLifecycle.Tests.ps1
 Reports/
 README.md
 CHANGELOG.md
@@ -436,6 +454,15 @@ CHANGELOG.md
 
 - `Launch-AuditTool.cmd`  
   Convenience launcher for GUI mode.
+
+- `Modules/PatchLifecycle.psm1`  
+  Patch-level, latest-update and end-of-life checks (`WS-LCM-01`, `WS-PAT-01`, `WS-PAT-02`) and the patch baseline updater.
+
+- `Data/WindowsLifecycle.json` / `Data/PatchBaseline.json`  
+  Bundled support-lifecycle dates and the latest-cumulative-update cache.
+
+- `Tests/PatchLifecycle.Tests.ps1`  
+  Pester 5 unit tests for the patch lifecycle module and data files.
 
 - `Modules/WindowsAudit.psm1`  
   Windows Server and workstation security checks.
