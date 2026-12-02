@@ -48,6 +48,8 @@ Version `2.2.0` adds checks that use the installed Windows version, build and ed
 .\CIS-Audit-Tool.ps1 -NoGUI -SkipPatchCheck
 ```
 
+Unit tests (Pester 5) cover the release-table parser, edition detection and lifecycle lookup: `Invoke-Pester -Path .\Tests -Output Detailed`.
+
 `Data/PatchBaseline.json` ships empty and `Data/WindowsLifecycle.json` is a bundled snapshot; re-verify dates at <https://learn.microsoft.com/lifecycle>. The baseline download parses Microsoft Learn release-health pages and may need adjusting if Microsoft changes their layout.
 
 ## Version 2.1.1
